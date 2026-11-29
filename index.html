@@ -864,9 +864,8 @@ header{background:linear-gradient(90deg,#1a4a86,#22639f)}
 .hl-selfread p{margin:0 0 9px}
 .hl-selfread h1,.hl-selfread h2,.hl-selfread h3,.hl-selfread h4{line-height:1.35;margin:14px 0 8px;color:#000}
 @media (max-width:720px){ .hl-selfread{font-size:16px;padding:15px 13px} }
-body:not(.hl-admin) .only-admin{display:none!important}
-.only-guest{display:none}
-body:not(.hl-admin) .only-guest{display:block}
+.only-admin{display:none!important}/* 29/11/2026: Admin cung khong mo/tai Drive qua web */
+.only-guest{display:block}
 header{background:linear-gradient(90deg,#2063ac,#2b7bbb)}
 .sticky-head{background:linear-gradient(180deg,#2b74c2,#256aa8)}
 .tn-file{overflow-wrap:anywhere}
@@ -1382,7 +1381,7 @@ header{background:linear-gradient(90deg,#2063ac,#2b7bbb)}
     <a class="foot-pill fp-zalo" href="https://zalo.me/0939580982" target="_blank" rel="noopener">📞 Zalo: 0939580982</a>
     <span class="foot-brand">📚 <b>Học Liệu Vip Pro</b></span>
     <span class="foot-mid">Tài liệu chỉ để <b>XEM</b> • Phòng thi online chạy ngay trong trang</span>
-    <span class="foot-ver">Phiên bản v60</span>
+    <span class="foot-ver">Phiên bản v61</span>
   </div>
 </footer>
 
@@ -2523,7 +2522,7 @@ function hlIsAdmin(){ try { return (+localStorage.getItem('hl_admin_until') || 0
 function hlAdminApply(){
   var on = hlIsAdmin();
   try { document.body.classList.toggle('hl-admin', on); } catch(e){}
-  var sc = document.getElementById('shieldCss'); if (sc) sc.disabled = on;
+  var sc = document.getElementById('shieldCss'); if (sc) sc.disabled = false; /* 29/11/2026: Admin cung bi la chan nhu khach */
   var btn = document.getElementById('adminBtn'); if (btn) btn.textContent = on ? '👑 Admin đang bật — Bấm để thoát' : '🔑 Admin';
   if (window.hlRoleApply){ try { window.hlRoleApply(); } catch(e){} }
 }
@@ -2627,17 +2626,28 @@ async function hlAdminToggle(){
   hlAdminApply(); showToast('👑 Đã bật Admin cho phiên này — máy lạ KHÔNG được ghi nhớ, lần sau phải nhập lại KEY + mật khẩu.');
   if (window.hlLicOnAdminLogin) hlLicOnAdminLogin();
 }
-function shieldActive(){ return !hlIsAdmin(); }
+function shieldActive(){ return true; } /* 29/11/2026: bo mien tru Admin */
 function shieldInField(t){
   if (!t) return false;
   if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable) return true;
   if (t.closest){ try { return !!t.closest('input,textarea,[contenteditable]'); } catch(e){ return false; } }
   return false;
 }
+function hlShieldCopyBlock(e){
+  if (!shieldActive() || shieldInField(e.target)) return;
+  e.preventDefault();
+  try {
+    var mid = (typeof window.hlLicMachineId === 'function') ? window.hlLicMachineId() : '';
+    var warn = '\u26a0\ufe0f Tai lieu Hoc Lieu Vip Pro chi de XEM truc tuyen \u2014 khong sao chep, khong tai ve. Muon nhan file, lien he thay Ho Tan Khai (Zalo 0939580982).' + (mid ? ' [Ma may: ' + mid + ']' : '');
+    if (e.clipboardData) { e.clipboardData.setData('text/plain', warn); e.clipboardData.setData('text/html', warn); }
+  } catch(err){}
+  try { var sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges(); } catch(err){}
+}
 document.addEventListener('contextmenu', function(e){ if (shieldActive() && !shieldInField(e.target)) e.preventDefault(); });
-document.addEventListener('copy', function(e){ if (shieldActive() && !shieldInField(e.target)) e.preventDefault(); });
-document.addEventListener('cut', function(e){ if (shieldActive() && !shieldInField(e.target)) e.preventDefault(); });
-document.addEventListener('dragstart', function(e){ if (shieldActive() && e.target && (e.target.tagName === 'IMG' || e.target.tagName === 'A')) e.preventDefault(); });
+document.addEventListener('copy', hlShieldCopyBlock);
+document.addEventListener('cut', hlShieldCopyBlock);
+document.addEventListener('dragstart', function(e){ if (shieldActive() && !shieldInField(e.target)) e.preventDefault(); });
+document.addEventListener('selectstart', function(e){ if (shieldActive() && !shieldInField(e.target)) e.preventDefault(); });
 document.addEventListener('keydown', function(e){
   if (!shieldActive()) return;
   var k = String(e.key || '');
@@ -2649,7 +2659,7 @@ document.addEventListener('keydown', function(e){
 });
 (function(){
   try {
-    var css = 'body{-webkit-user-select:none;user-select:none}body input,body textarea,body [contenteditable]{-webkit-user-select:text;user-select:text}@media print{body *{visibility:hidden!important}body::after{content:"Tài liệu chỉ xem — muốn tải, liên hệ tác giả: thầy Hồ Tấn Khải, Trường THPT Mang Thít";visibility:visible;display:block;font-size:19px;padding:44px}}';
+    var css = 'body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}body input,body textarea,body [contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}body ::selection{background:transparent}body input::selection,body textarea::selection{background:#b3d4fc}img{-webkit-user-drag:none}iframe{-webkit-user-select:none;user-select:none}@media print{body *{visibility:hidden!important}body::after{content:"Tài liệu chỉ xem — muốn tải, liên hệ tác giả: thầy Hồ Tấn Khải, Trường THPT Mang Thít";visibility:visible;display:block;font-size:19px;padding:44px}}';
     var st = document.createElement('style'); st.id = 'shieldCss'; st.textContent = css;
     if (document.head) document.head.appendChild(st);
   } catch(e){}
@@ -2663,8 +2673,7 @@ try { hlAdminApply(); } catch(e){}
   if (('ontouchstart' in window) || ((navigator.maxTouchPoints || 0) > 0)) return;
   var notice = null;
   function check(){
-    if (hlIsAdmin()){ if (notice) notice.style.display = 'none'; return; }
-    var open = (window.outerWidth - window.innerWidth > 200) || (window.outerHeight - window.innerHeight > 200);
+    var open = (window.outerWidth - window.innerWidth > 200) || (window.outerHeight - window.innerHeight > 200); /* 29/11/2026: Admin cung bi bay DevTools */
     if (open){
       if (!notice) notice = document.getElementById('devtoolsNotice');
       if (notice) notice.style.display = 'flex';
@@ -7394,6 +7403,8 @@ window.__hlGaStyle12 = function(root){
     var sr = null;
     if (root){ if (root.classList && root.classList.contains('hl-selfread')) sr = root; else if (root.querySelector) sr = root.querySelector('.hl-selfread'); }
     if (!sr) return;
+    var __imgs = sr.querySelectorAll('img'); for (var __ii = 0; __ii < __imgs.length; __ii++){ __imgs[__ii].setAttribute('draggable', 'false'); }
+    var __as = sr.querySelectorAll('a'); for (var __ai = 0; __ai < __as.length; __ai++){ __as[__ai].removeAttribute('href'); __as[__ai].removeAttribute('target'); }
     var ps = sr.querySelectorAll('p'), n = 0;
     for (var i = 0; i < ps.length && n < 8; i++){
       var tx = (ps[i].textContent || '').replace(/\s+/g, ' ').trim();
@@ -8147,7 +8158,7 @@ window.hlSecAdminEscape = function(){
 };
 window.hlSecViolation = function(kind){
   if (HL_SEC.fired) return;
-  if (typeof hlIsAdmin === 'function' && hlIsAdmin()) return;
+  /* 29/11/2026: bo mien tru Admin - Admin vi pham cung dung phien + ghi log; thoat bang dang nhap lai KEY + mat khau lop 2 */
   HL_SEC.fired = true;
   try { localStorage.removeItem('hl_admin_until'); } catch(e){}
   try { if (typeof hlAdminApply === 'function') hlAdminApply(); } catch(e){}
@@ -8158,7 +8169,7 @@ window.hlSecViolation = function(kind){
   try {
     if (typeof fbEnsure === 'function'){
       fbEnsure().then(function(ok){
-        if (ok && FB.db) FB.db.ref('hlv_security/' + hlLicMachineId()).set({ at: Date.now(), kind: String(kind || ''), ua: String(navigator.userAgent || '').slice(0, 140) });
+        if (ok && FB.db) FB.db.ref('hlv_security/' + hlLicMachineId()).push({ at: Date.now(), kind: String(kind || ''), ua: String(navigator.userAgent || '').slice(0, 140), admin: (typeof hlIsAdmin === 'function' && hlIsAdmin()) ? 1 : 0 });
       }).catch(function(){});
     }
   } catch(e){}
@@ -8172,10 +8183,18 @@ function hlSecInit(){
     if (typeof shieldInField === 'function'){ try { return shieldInField(t); } catch(e){} }
     return !!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'));
   };
-  var active = function(){ return (typeof shieldActive === 'function') ? shieldActive() : !(typeof hlIsAdmin === 'function' && hlIsAdmin()); };
-  document.addEventListener('contextmenu', function(e){ if (active() && !inField(e.target)) hlSecViolation('chuột phải'); }, true);
-  document.addEventListener('copy', function(e){ if (active() && !inField(e.target)) hlSecViolation('sao chép (copy)'); }, true);
-  document.addEventListener('cut', function(e){ if (active() && !inField(e.target)) hlSecViolation('cắt (cut)'); }, true);
+  var active = function(){ return (typeof shieldActive === 'function') ? shieldActive() : true; };
+  var inProtected = function(t){
+    try { return !!(t && t.closest && t.closest('#viewerModal,#paneViewer,#paneBody,.hl-selfread,#sec-practice,#rtScreen,#presenterScreen,#tnViewerBody,#gRoomPane')); } catch(e){ return false; }
+  };
+  var secHit = function(e){
+    if (!active() || inField(e.target)) return false;
+    if (typeof hlIsAdmin === 'function' && hlIsAdmin()) return inProtected(e.target);
+    return true;
+  };
+  document.addEventListener('contextmenu', function(e){ if (secHit(e)) hlSecViolation('chuột phải'); }, true);
+  document.addEventListener('copy', function(e){ if (secHit(e)) hlSecViolation('sao chép (copy)'); }, true);
+  document.addEventListener('cut', function(e){ if (secHit(e)) hlSecViolation('cắt (cut)'); }, true);
   document.addEventListener('keydown', function(e){
     if (!active()) return;
     var k = String(e.key || '');
@@ -8187,11 +8206,8 @@ function hlSecInit(){
   }, true);
   window.addEventListener('beforeprint', function(){ if (active()) hlSecViolation('in tài liệu'); });
   setInterval(function(){
-    if (typeof hlIsAdmin === 'function' && hlIsAdmin()){
-      if (HL_SEC.fired){ HL_SEC.fired = false; var ov = document.getElementById('hlSecBlock'); if (ov) ov.style.display = 'none'; }
-      return;
-    }
     if (HL_SEC.fired){
+      if (typeof hlIsAdmin === 'function' && hlIsAdmin()){ HL_SEC.fired = false; var ov = document.getElementById('hlSecBlock'); if (ov) ov.style.display = 'none'; return; }
       var lm = document.getElementById('hlAdminLoginModal');
       var loginOpen = lm && lm.style.display !== 'none' && lm.style.display !== '';
       var ov2 = document.getElementById('hlSecBlock');
@@ -8239,6 +8255,60 @@ try {
 
 
 
+<script>
+/* ===== WATERMARK TRUY VET (29/11/2026) =====
+   Lop chu mo cheo (ma may + gio) phu tren khung xem tai lieu / phong thi de
+   truy vet khi chup man hinh. Khong chan duoc chup man hinh tuyet doi -
+   chi de lai dau vet nguoi chup. */
+(function(){
+  var wm = null;
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+  function wmText(){
+    var mid = '';
+    try { mid = (typeof window.hlLicMachineId === 'function') ? window.hlLicMachineId() : (localStorage.getItem('hl_machine_id') || ''); } catch(e){}
+    var d = new Date();
+    return 'H\u1eccC LI\u1ec6U VIP PRO \u2022 ' + (mid || 'KH\u00c1CH') + ' \u2022 ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' \u2022 CH\u1ec8 XEM';
+  }
+  function wmBuild(){
+    if (wm) return wm;
+    wm = document.createElement('div');
+    wm.id = 'hlWatermark';
+    wm.setAttribute('aria-hidden', 'true');
+    wm.style.cssText = 'display:none;position:fixed;inset:0;z-index:99990;pointer-events:none;background-repeat:repeat;opacity:.10';
+    document.body.appendChild(wm);
+    return wm;
+  }
+  function wmPaint(){
+    var el = wmBuild();
+    var txt = wmText();
+    var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='460' height='300'><text x='230' y='150' font-family='Arial,sans-serif' font-size='17' font-weight='700' fill='#7c3aed' text-anchor='middle' transform='rotate(-28 230 150)'>" + txt.replace(/&/g,'&amp;').replace(/</g,'&lt;') + "</text></svg>";
+    el.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
+  }
+  function wmActive(){
+    try {
+      var vm = document.getElementById('viewerModal');
+      if (vm && vm.classList.contains('show')) return true;
+      if (document.getElementById('paneSelf')) return true;
+      var ps = document.getElementById('presenterScreen');
+      if (ps && ps.style.display !== 'none' && ps.style.display !== '') return true;
+      var rt = document.getElementById('rtScreen');
+      if (rt && rt.style.display !== 'none' && rt.style.display !== '') return true;
+      var tn = document.getElementById('tnViewerBody');
+      if (tn && tn.querySelector('iframe')) return true;
+      var sp = document.getElementById('sec-practice');
+      if (sp && sp.querySelector('.pq-chip')) return true;
+    } catch(e){}
+    return false;
+  }
+  function wmTick(){
+    try { var el = wmBuild(); var on = wmActive(); el.style.display = on ? 'block' : 'none'; if (on) wmPaint(); } catch(e){}
+  }
+  try {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ wmTick(); setInterval(wmTick, 30000); });
+    else { wmTick(); setInterval(wmTick, 30000); }
+  } catch(e){}
+})();
+</script>
 </body>
 </html>
 </html>
