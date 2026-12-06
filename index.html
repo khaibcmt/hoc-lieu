@@ -7375,6 +7375,9 @@ function hlGaColorizeDocx(buf){
 }
 function hlGaFetchHtml(fid){
   return fetch('ga/' + fid + '.docx').then(function(r){
+    if (!r.ok) return fetch('de/' + fid + '.docx');
+    return r;
+  }).then(function(r){
     if (!r.ok){ __hlGaNo[fid] = 1; throw new Error('no-mirror'); }
     return r.arrayBuffer();
   }).then(function(buf){ return hlDecryptDocx(buf); }).then(function(buf){
